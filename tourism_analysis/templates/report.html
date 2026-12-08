@@ -1,0 +1,67 @@
+{% extends "base.html" %}
+{% block title %}报表导出 · 浙江省旅游产业数据分析{% endblock %}
+{% block pagetitle %}报表导出{% endblock %}
+{% block pagesub %}按维度导出明细，可直接用 Excel 打开{% endblock %}
+
+{% block content %}
+<div class="card" style="margin-bottom:16px">
+  <div class="card-hd"><h3>{{ summary.year }} 年浙江省旅游产业概况</h3><span>数据来源：浙江统计年鉴、浙江省旅游经济报告</span></div>
+  <div class="card-bd" style="padding:0">
+    <table class="tb">
+      <tr><th>指标</th><th class="num">数值</th><th>单位</th><th>说明</th></tr>
+      <tr><td>旅游人数</td><td class="num">{{ '%.1f'|format(summary.tourist_cnt) }}</td><td>万人次</td>
+          <td>同比增长 {{ '%+.2f'|format(summary.cnt_yoy) }}%</td></tr>
+      <tr><td>旅游收入</td><td class="num">{{ '%.1f'|format(summary.tourism_inc) }}</td><td>亿元</td>
+          <td>同比增长 {{ '%+.2f'|format(summary.inc_yoy) }}%</td></tr>
+      <tr><td>游客人均花费</td><td class="num">{{ '%.1f'|format(summary.per_capita) }}</td><td>元/人次</td>
+          <td>旅游收入 ÷ 旅游人数</td></tr>
+      <tr><td>统计口径</td><td class="num" colspan="3">
+          {{ '全域旅游人数口径（2023 年起）' if summary.caliber=='CAL_NEW' else '接待游客量口径' }}</td></tr>
+    </table>
+  </div>
+</div>
+
+<div class="card" style="margin-bottom:16px">
+  <div class="card-hd"><h3>按维度导出</h3><span>CSV 为 UTF-8 BOM 编码，Excel 双击即可正确显示中文</span></div>
+  <div class="card-bd">
+    <div class="toolbar" style="margin-bottom:0">
+      <label style="font-size:13px;color:var(--ink-2)">年份</label>
+      <select id="yearSel">
+        {% for y in [2019,2023,2024,2025] %}<option value="{{ y }}" {{ 'selected' if y==2024 }}>{{ y }}</option>{% endfor %}
+      </select>
+    </div>
+    <div class="grid-3" style="margin-top:16px">
+      {% for code, name in [('trend','趋势分析'),('compare','市域对比'),('structure','结构分析'),
+                            ('growth','增长分析'),('per_capita','人均消费'),
+                            ('agglomeration','区域集聚'),('supply','供给分析'),
+                            ('correlation','相关性分析')] %}
+      <div class="card" style="box-shadow:none">
+        <div class="card-bd" style="display:flex;align-items:center;justify-content:space-between">
+          <span style="font-size:13px">{{ name }}</span>
+          <button class="btn" onclick="dl('{{ code }}')">导出</button>
+        </div>
+      </div>
+      {% endfor %}
+    </div>
+  </div>
+</div>
+
+<div class="card">
+  <div class="card-hd"><h3>分析结论（可用于论文素材）</h3><span>按规则模板生成，建议在此基础上人工润色</span></div>
+  <div class="card-bd"><div class="note-list" id="notes">加载中…</div></div>
+</div>
+{% endblock %}
+
+{% block script %}
+<script>
+function dl(code){
+  const y = document.getElementById('yearSel').value;
+  window.location = `/api/export/${code}?year=${y}`;
+}
+(async ()=>{
+  const r = await fetch('/api/notes?year=' + window.CTX.year).then(x=>x.json());
+  document.getElementById('notes').innerHTML =
+    r.notes.map(n=>`<div class="note-item">${n}</div>`).join('');
+})();
+</script>
+{% endblock %}

@@ -1,0 +1,39 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<title>登录 · 浙江省旅游产业数据分析与可视化系统</title>
+<link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+</head>
+<body>
+<div class="login-wrap">
+  <div class="login-card">
+    <h1>浙江省旅游产业数据分析与可视化系统</h1>
+    <p class="sub">Zhejiang Tourism Industry Data Analysis &amp; Visualization</p>
+
+    {% with msgs = get_flashed_messages(with_categories=true) %}
+      {% for cat, m in msgs %}<div class="flash {{ cat }}">{{ m }}</div>{% endfor %}
+    {% endwith %}
+
+    <form method="post">
+      <div class="field">
+        <label>账号</label>
+        <input type="text" name="username" placeholder="请输入账号" autofocus required>
+      </div>
+      <div class="field">
+        <label>密码</label>
+        <input type="password" name="password" placeholder="请输入密码" required>
+      </div>
+      <button class="btn primary" type="submit">登 录</button>
+    </form>
+
+    <div class="hint">
+      演示账号<br>
+      系统管理员 admin / admin123<br>
+      数据分析员 analyst / analyst123<br>
+      普通用户 viewer / viewer123
+    </div>
+  </div>
+</div>
+</body>
+</html>

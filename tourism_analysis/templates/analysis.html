@@ -1,0 +1,382 @@
+{% extends "base.html" %}
+{% block title %}多维分析 · 浙江省旅游产业数据分析{% endblock %}
+{% block pagetitle %}多维分析{% endblock %}
+{% block pagesub %}八个分析维度，支持筛选联动与导出{% endblock %}
+
+{% block content %}
+<div class="toolbar">
+  <label style="font-size:13px;color:var(--ink-2)">统计年份</label>
+  <select id="yearSel">
+    {% for y in years %}<option value="{{ y }}" {{ 'selected' if y==year }}>{{ y }} 年</option>{% endfor %}
+  </select>
+  <button class="btn primary" id="btnExport">导出当前维度 CSV</button>
+  <span style="font-size:12px;color:var(--ink-3)">导出文件可直接用 Excel 打开</span>
+</div>
+
+<div class="tabs" id="tabs">
+  <button class="on" data-k="trend">① 趋势分析</button>
+  <button data-k="compare">② 市域对比</button>
+  <button data-k="structure">③ 结构分析</button>
+  <button data-k="growth">④ 增长分析</button>
+  <button data-k="per_capita">⑤ 人均消费</button>
+  <button data-k="agglomeration">⑥ 区域集聚</button>
+  <button data-k="supply">⑦ 供给分析</button>
+  <button data-k="correlation">⑧ 相关性</button>
+</div>
+
+<div id="panes">
+  <div class="pane on" data-k="trend">
+    <div class="card">
+      <div class="card-hd"><h3>全省旅游人数与收入变化</h3><span>柱：旅游人数（万人次）｜线：旅游收入（亿元）</span></div>
+      <div class="card-bd"><div id="cTrend" class="chart tall"></div></div>
+    </div>
+    <div class="card" style="margin-top:16px">
+      <div class="card-hd"><h3>口径说明</h3><span>影响趋势解读的关键前提</span></div>
+      <div class="card-bd">
+        <div class="note-list">
+          <div class="note-item">2015—2019 年：<b>接待游客量</b>口径，统计范围为各景区与住宿单位上报数据。</div>
+          <div class="note-item">2020—2022 年：同为旧口径，但受突发公共卫生事件影响，数值大幅波动，不具可比性。</div>
+          <div class="note-item">2023 年起：改为<b>全域旅游人数</b>口径（手机信令大数据监测），统计范围扩大到全域，因此 2023 年的跳升包含口径变化因素。</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="pane" data-k="compare">
+    <div class="card">
+      <div class="card-hd"><h3>设区市旅游规模对比</h3><span>按旅游人数降序，右轴为旅游收入</span></div>
+      <div class="card-bd"><div id="cCompare" class="chart tall"></div></div>
+    </div>
+  </div>
+
+  <div class="pane" data-k="structure">
+    <div class="grid-2">
+      <div class="card">
+        <div class="card-hd"><h3>过夜游与一日游构成</h3><span>单位：万人次</span></div>
+        <div class="card-bd"><div id="cStruct1" class="chart"></div></div>
+      </div>
+      <div class="card">
+        <div class="card-hd"><h3>乡村旅游与入境游规模</h3><span>单位：万人次</span></div>
+        <div class="card-bd"><div id="cStruct2" class="chart"></div></div>
+      </div>
+    </div>
+    <div class="card" style="margin-top:16px">
+      <div class="card-hd"><h3>过夜游区域分布</h3><span>2024 年各设区市过夜游人数</span></div>
+      <div class="card-bd"><div id="cStruct3" class="chart" style="height:320px"></div></div>
+    </div>
+  </div>
+
+  <div class="pane" data-k="growth">
+    <div class="grid-2">
+      <div class="card">
+        <div class="card-hd"><h3>全省同比增速</h3><span>旅游人数与旅游收入</span></div>
+        <div class="card-bd"><div id="cGrowth1" class="chart"></div></div>
+      </div>
+      <div class="card">
+        <div class="card-hd"><h3>2024 年各市旅游人数增速</h3><span>按增速降序</span></div>
+        <div class="card-bd"><div id="cGrowth2" class="chart"></div></div>
+      </div>
+    </div>
+    <div class="card" style="margin-top:16px">
+      <div class="card-hd"><h3>年均复合增速</h3><span>CAGR =（期末/期初）^(1/n) − 1</span></div>
+      <div class="card-bd" id="cagrBox"></div>
+    </div>
+  </div>
+
+  <div class="pane" data-k="per_capita">
+    <div class="card">
+      <div class="card-hd"><h3>旅游人数与人均花费散点</h3><span>横轴：旅游人数（万人次）｜纵轴：人均花费（元）</span></div>
+      <div class="card-bd"><div id="cPer" class="chart tall"></div></div>
+    </div>
+  </div>
+
+  <div class="pane" data-k="agglomeration">
+    <div class="grid-2">
+      <div class="card">
+        <div class="card-hd"><h3>各市占比</h3><span>2024 年旅游人数份额</span></div>
+        <div class="card-bd"><div id="cAgg1" class="chart"></div></div>
+      </div>
+      <div class="card">
+        <div class="card-hd"><h3>位序变化（2019 → 2024）</h3><span>排名上升为正</span></div>
+        <div class="card-bd"><div id="cAgg2" class="chart"></div></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="pane" data-k="supply">
+    <div class="card">
+      <div class="card-hd"><h3>供给能力与旅游收入</h3><span>柱：星级饭店数、A级景区数｜线：旅游收入（亿元）</span></div>
+      <div class="card-bd"><div id="cSupply" class="chart tall"></div></div>
+    </div>
+  </div>
+
+  <div class="pane" data-k="correlation">
+    <div class="card">
+      <div class="card-hd"><h3>指标相关性矩阵</h3><span>11 个设区市 2024 年截面数据，Pearson 相关系数</span></div>
+      <div class="card-bd"><div id="cCorr" class="chart tall"></div></div>
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block script %}
+<script>
+const PALETTE = ['#1b5e8c','#2f88c5','#4fa3d1','#7fbfe0','#1d9e75','#c47f17','#8f6a9e','#5a7d8c','#a3b8c6','#d19a66','#6c8ebf'];
+let DATA = null, CUR = 'trend', RENDERED = {};
+
+const axisStyle = {axisLine:{lineStyle:{color:'#dde5ec'}}, axisTick:{show:false},
+                   axisLabel:{color:'#8496a6',fontSize:11}};
+const splitStyle = {splitLine:{lineStyle:{color:'#f0f4f7'}}};
+
+function m(id){ return echarts.init(document.getElementById(id)); }
+function fmt(n,d=0){ return Number(n).toLocaleString('zh-CN',{minimumFractionDigits:d,maximumFractionDigits:d}); }
+
+function drawTrend(){
+  const t = DATA.trend;
+  m('cTrend').setOption({
+    color:['#1b5e8c','#c47f17'],
+    tooltip:{trigger:'axis',axisPointer:{type:'shadow'}},
+    legend:{top:6,itemWidth:12,itemHeight:8,textStyle:{fontSize:11,color:'#4a5a6a'}},
+    grid:{left:58,right:56,top:56,bottom:42},
+    xAxis:{type:'category',data:t.years,...axisStyle},
+    yAxis:[{type:'value',name:'万人次',nameTextStyle:{color:'#8496a6',fontSize:11},
+            ...splitStyle,axisLabel:{color:'#8496a6',fontSize:11}},
+           {type:'value',name:'亿元',nameTextStyle:{color:'#8496a6',fontSize:11},
+            splitLine:{show:false},axisLabel:{color:'#8496a6',fontSize:11}}],
+    series:[
+      {name:'旅游人数',type:'bar',data:t.tourist_cnt,barWidth:'46%',
+       itemStyle:{borderRadius:[4,4,0,0]}},
+      {name:'旅游收入',type:'line',yAxisIndex:1,data:t.tourism_inc,smooth:true,symbolSize:6,
+       lineStyle:{width:2.5},areaStyle:{opacity:.07}}
+    ]
+  });
+}
+
+function drawCompare(){
+  const c = DATA.compare;
+  m('cCompare').setOption({
+    color:['#1b5e8c','#c47f17'],
+    tooltip:{trigger:'axis'},
+    legend:{top:6,itemWidth:12,itemHeight:8,textStyle:{fontSize:11,color:'#4a5a6a'}},
+    grid:{left:66,right:66,top:56,bottom:56},
+    xAxis:{type:'category',data:c.cities,...axisStyle,axisLabel:{color:'#8496a6',fontSize:11,rotate:28}},
+    yAxis:[{type:'value',name:'万人次',nameTextStyle:{color:'#8496a6',fontSize:11},...splitStyle,
+            axisLabel:{color:'#8496a6',fontSize:11}},
+           {type:'value',name:'亿元',splitLine:{show:false},
+            axisLabel:{color:'#8496a6',fontSize:11},nameTextStyle:{color:'#8496a6',fontSize:11}}],
+    series:[
+      {name:'旅游人数',type:'bar',data:c.tourist_cnt,barWidth:'52%',
+       itemStyle:{borderRadius:[4,4,0,0]}},
+      {name:'旅游收入',type:'line',yAxisIndex:1,data:c.tourism_inc,smooth:true,symbolSize:6,
+       lineStyle:{width:2}}
+    ]
+  });
+}
+
+function drawStructure(){
+  const s = DATA.structure;
+  m('cStruct1').setOption({
+    color:['#1b5e8c','#9ecae1'],
+    tooltip:{trigger:'item',formatter:'{b}：{c} 万人次（{d}%）'},
+    legend:{bottom:0,itemWidth:10,itemHeight:8,textStyle:{fontSize:11,color:'#4a5a6a'}},
+    series:[{type:'pie',radius:['44%','68%'],center:['50%','44%'],
+      itemStyle:{borderColor:'#fff',borderWidth:2},
+      label:{formatter:'{d}%',fontSize:11,color:'#4a5a6a'},
+      data:[{name:'过夜游',value:s.overnight},{name:'一日游',value:s.day_trip}]}]
+  });
+  m('cStruct2').setOption({
+    color:['#1d9e75','#c47f17'],
+    tooltip:{trigger:'axis'},
+    grid:{left:60,right:24,top:40,bottom:44},
+    xAxis:{type:'category',data:['乡村旅游','入境过夜游客'],...axisStyle},
+    yAxis:{type:'value',...splitStyle,axisLabel:{color:'#8496a6',fontSize:11}},
+    series:[{type:'bar',data:[s.rural,s.inbound],barWidth:'42%',
+      itemStyle:{borderRadius:[4,4,0,0]},
+      label:{show:true,position:'top',fontSize:11,color:'#4a5a6a',
+             formatter:p=>fmt(p.value,1)}}]
+  });
+  const names = s.city_overnight.map(x=>x.name);
+  const vals = s.city_overnight.map(x=>x.value);
+  m('cStruct3').setOption({
+    color:['#2f88c5'],
+    tooltip:{trigger:'axis'},
+    grid:{left:66,right:24,top:30,bottom:52},
+    xAxis:{type:'category',data:names,...axisStyle,axisLabel:{color:'#8496a6',fontSize:10.5,rotate:28}},
+    yAxis:{type:'value',name:'万人次',...splitStyle,axisLabel:{color:'#8496a6',fontSize:11}},
+    series:[{type:'bar',data:vals,barWidth:'50%',itemStyle:{borderRadius:[4,4,0,0]}}]
+  });
+}
+
+function drawGrowth(){
+  const g = DATA.growth;
+  m('cGrowth1').setOption({
+    color:['#1b5e8c','#c47f17'],
+    tooltip:{trigger:'axis',valueFormatter:v=>v+'%'},
+    legend:{top:4,itemWidth:12,itemHeight:8,textStyle:{fontSize:11,color:'#4a5a6a'}},
+    grid:{left:56,right:24,top:52,bottom:40},
+    xAxis:{type:'category',data:g.years,...axisStyle},
+    yAxis:{type:'value',name:'%',...splitStyle,axisLabel:{color:'#8496a6',fontSize:11}},
+    series:[
+      {name:'旅游人数增速',type:'line',data:g.yoy_cnt,smooth:true,symbolSize:5},
+      {name:'旅游收入增速',type:'line',data:g.yoy_inc,smooth:true,symbolSize:5}
+    ]
+  });
+  m('cGrowth2').setOption({
+    color:['#1d9e75'],
+    tooltip:{trigger:'axis',valueFormatter:v=>v+'%'},
+    grid:{left:66,right:34,top:24,bottom:52},
+    xAxis:{type:'category',data:g.city_yoy_2024.map(x=>x.name),...axisStyle,
+           axisLabel:{color:'#8496a6',fontSize:10.5,rotate:28}},
+    yAxis:{type:'value',name:'%',...splitStyle,axisLabel:{color:'#8496a6',fontSize:11}},
+    series:[{type:'bar',data:g.city_yoy_2024.map(x=>x.value),barWidth:'50%',
+      itemStyle:{borderRadius:[4,4,0,0]}}]
+  });
+  document.getElementById('cagrBox').innerHTML = `
+    <table class="tb">
+      <tr><th>区间</th><th>说明</th><th class="num">年均复合增速</th></tr>
+      <tr><td>2015—2019</td><td>旧口径下的常态化增长</td><td class="num">${g.cagr_2015_2019}%</td></tr>
+      <tr><td>2019—2024</td><td>跨越疫情，含口径变化</td><td class="num">${g.cagr_2019_2024}%</td></tr>
+      <tr><td>2023—2025</td><td>新口径下的恢复性增长</td><td class="num">${g.cagr_2023_2025}%</td></tr>
+    </table>`;
+}
+
+function drawPer(){
+  const p = DATA.per_capita;
+  m('cPer').setOption({
+    tooltip:{formatter:o=>`${o.data[2]}<br/>旅游人数：${fmt(o.data[0])} 万人次<br/>人均花费：${fmt(o.data[1],1)} 元`},
+    grid:{left:66,right:34,top:40,bottom:56},
+    xAxis:{type:'value',name:'旅游人数（万人次）',...axisStyle,...splitStyle,
+           nameTextStyle:{color:'#8496a6',fontSize:11},axisLabel:{color:'#8496a6',fontSize:11}},
+    yAxis:{type:'value',name:'人均花费（元）',...axisStyle,...splitStyle,
+           nameTextStyle:{color:'#8496a6',fontSize:11},axisLabel:{color:'#8496a6',fontSize:11}},
+    series:[{
+      type:'scatter', symbolSize:16,
+      itemStyle:{color:'#2f88c5',opacity:.85},
+      label:{show:true,formatter:o=>o.data[2],position:'right',fontSize:11,color:'#4a5a6a'},
+      data:p.points.map(x=>[x.cnt,x.per,x.name]),
+      markLine:{silent:true, symbol:'none',
+        lineStyle:{type:'dashed',color:'#c47f17'},
+        label:{formatter:'全省平均 '+fmt(p.prov_avg,0)+' 元',fontSize:11,color:'#c47f17'},
+        data:[{yAxis:p.prov_avg}]}
+    }]
+  });
+}
+
+function drawAgg(){
+  const a = DATA.agglomeration;
+  m('cAgg1').setOption({
+    color:PALETTE,
+    tooltip:{trigger:'item',formatter:'{b}：{c}%'},
+    legend:{type:'scroll',bottom:0,itemWidth:9,itemHeight:8,textStyle:{fontSize:10,color:'#4a5a6a'}},
+    series:[{type:'pie',radius:['42%','68%'],center:['50%','42%'],
+      itemStyle:{borderColor:'#fff',borderWidth:1.5},
+      label:{formatter:'{d}%',fontSize:10.5,color:'#4a5a6a'},
+      data:a.shares.map(x=>({name:x.name,value:x.value}))}]
+  });
+  const rc = [...a.rank_change].sort((x,y)=>y.delta-x.delta);
+  m('cAgg2').setOption({
+    tooltip:{formatter:o=>{const d=rc[o.dataIndex];
+      return `${d.name}<br/>2019 年第 ${d.from} 位 → 2024 年第 ${d.to} 位`;}},
+    grid:{left:66,right:40,top:24,bottom:52},
+    xAxis:{type:'category',data:rc.map(x=>x.name),...axisStyle,
+           axisLabel:{color:'#8496a6',fontSize:10.5,rotate:28}},
+    yAxis:{type:'value',name:'位次变化',...splitStyle,axisLabel:{color:'#8496a6',fontSize:11}},
+    series:[{type:'bar',data:rc.map(x=>x.delta),barWidth:'50%',
+      itemStyle:{color:p=>p.value>=0?'#1d9e75':'#c0392b',borderRadius:[4,4,0,0]}}]
+  });
+}
+
+function drawSupply(){
+  const s = DATA.supply;
+  const names = s.rows.map(x=>x.name);
+  m('cSupply').setOption({
+    color:['#4fa3d1','#9ecae1','#c47f17'],
+    tooltip:{trigger:'axis'},
+    legend:{top:4,itemWidth:12,itemHeight:8,textStyle:{fontSize:11,color:'#4a5a6a'}},
+    grid:{left:56,right:64,top:56,bottom:56},
+    xAxis:{type:'category',data:names,...axisStyle,axisLabel:{color:'#8496a6',fontSize:10.5,rotate:28}},
+    yAxis:[{type:'value',name:'家 / 个',nameTextStyle:{color:'#8496a6',fontSize:11},
+            ...splitStyle,axisLabel:{color:'#8496a6',fontSize:11}},
+           {type:'value',name:'亿元',splitLine:{show:false},
+            axisLabel:{color:'#8496a6',fontSize:11},nameTextStyle:{color:'#8496a6',fontSize:11}}],
+    series:[
+      {name:'星级饭店数',type:'bar',data:s.rows.map(x=>x.hotel),barWidth:'30%',
+       itemStyle:{borderRadius:[3,3,0,0]}},
+      {name:'A级景区数',type:'bar',data:s.rows.map(x=>x.scenic),barWidth:'30%',
+       itemStyle:{borderRadius:[3,3,0,0]}},
+      {name:'旅游收入',type:'line',yAxisIndex:1,data:s.rows.map(x=>x.inc),
+       smooth:true,symbolSize:6,lineStyle:{width:2.2}}
+    ]
+  });
+}
+
+function drawCorr(){
+  const c = DATA.correlation;
+  const data = [];
+  for (let i=0;i<c.matrix.length;i++)
+    for (let j=0;j<c.matrix[i].length;j++)
+      data.push([j,i,c.matrix[i][j]]);
+  m('cCorr').setOption({
+    tooltip:{formatter:o=>`${c.labels[o.data[1]]} × ${c.labels[o.data[0]]}<br/>相关系数：${o.data[2]}`},
+    grid:{left:100,right:80,top:30,bottom:90},
+    xAxis:{type:'category',data:c.labels,...axisStyle,splitArea:{show:true},
+           axisLabel:{color:'#8496a6',fontSize:11,rotate:30}},
+    yAxis:{type:'category',data:c.labels,...axisStyle},
+    visualMap:{min:-1,max:1,calculable:true,orient:'horizontal',left:'center',bottom:8,
+      inRange:{color:['#2f6f8f','#e8f2f9','#c47f17']},
+      textStyle:{color:'#8496a6',fontSize:11},itemWidth:12,itemHeight:100},
+    series:[{type:'heatmap',data:data,
+      label:{show:true,fontSize:10.5,color:'#33475b',formatter:o=>o.data[2]},
+      itemStyle:{borderColor:'#fff',borderWidth:1}}]
+  });
+}
+
+const DRAWS = {trend:drawTrend, compare:drawCompare, structure:drawStructure,
+  growth:drawGrowth, per_capita:drawPer, agglomeration:drawAgg,
+  supply:drawSupply, correlation:drawCorr};
+
+function activate(k){
+  CUR = k;
+  document.querySelectorAll('#tabs button').forEach(b=>b.classList.toggle('on', b.dataset.k===k));
+  document.querySelectorAll('.pane').forEach(p=>p.classList.toggle('on', p.dataset.k===k));
+  if (!RENDERED[k]) { DRAWS[k](); RENDERED[k] = true; }
+  setTimeout(()=>{
+    document.querySelectorAll('.pane.on .chart').forEach(el=>{
+      const inst = echarts.getInstanceByDom(el);
+      if (inst) inst.resize();
+    });
+  }, 30);
+}
+
+document.querySelectorAll('#tabs button').forEach(b=>{
+  b.addEventListener('click', ()=>activate(b.dataset.k));
+});
+
+document.getElementById('btnExport').addEventListener('click', ()=>{
+  const y = document.getElementById('yearSel').value;
+  window.location = `/api/export/${CUR}?year=${y}`;
+});
+
+document.getElementById('yearSel').addEventListener('change', async e=>{
+  const y = e.target.value;
+  DATA = await fetch('/api/all?year='+y).then(r=>r.json());
+  Object.keys(RENDERED).forEach(k=>{ delete RENDERED[k]; });
+  Object.keys(DRAWS).forEach(k=>{
+    const el = document.querySelector(`.pane[data-k="${k}"] .chart`);
+    if (el) { const i = echarts.getInstanceByDom(el); if (i) i.dispose(); }
+  });
+  activate(CUR);
+});
+
+window.addEventListener('resize', ()=>{
+  document.querySelectorAll('.pane.on .chart').forEach(el=>{
+    const i = echarts.getInstanceByDom(el); if (i) i.resize();
+  });
+});
+
+(async ()=>{
+  DATA = await fetch('/api/all?year='+window.CTX.year).then(r=>r.json());
+  activate('trend');
+})();
+</script>
+{% endblock %}

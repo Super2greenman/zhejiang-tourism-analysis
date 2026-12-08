@@ -1,0 +1,157 @@
+{% extends "base.html" %}
+{% block title %}数据管理 · 浙江省旅游产业数据分析{% endblock %}
+{% block pagetitle %}数据管理{% endblock %}
+{% block pagesub %}数据源、口径与质量校验{% endblock %}
+
+{% block content %}
+<div class="kpi-grid" style="grid-template-columns:repeat(3,1fr)">
+  <div class="kpi">
+    <div class="lab">主数据总量</div>
+    <div class="val">{{ total }}<small>行</small></div>
+    <div class="sub">地区 × 指标 × 年份 × 口径 唯一</div>
+  </div>
+  <div class="kpi">
+    <div class="lab">数据源</div>
+    <div class="val">{{ datasets|length }}<small>个</small></div>
+    <div class="sub">年鉴、旅游经济报告、各市公报</div>
+  </div>
+  <div class="kpi">
+    <div class="lab">统计口径</div>
+    <div class="val">{{ calibers|length }}<small>套</small></div>
+    <div class="sub">旧口径与 2023 年新口径</div>
+  </div>
+</div>
+
+<div class="card" style="margin-bottom:16px">
+  <div class="card-hd">
+    <h3>数据源清单</h3>
+    <span>每条数据均可回溯到具体来源</span>
+  </div>
+  <div class="card-bd" style="padding:0">
+    <table class="tb">
+      <tr><th>数据集</th><th>来源机构</th><th>出处</th><th>发布日期</th>
+          <th>口径</th><th class="num">记录数</th></tr>
+      {% for d in datasets %}
+      <tr>
+        <td>{{ d['ds_name'] }}</td>
+        <td>{{ d['source_org'] }}</td>
+        <td style="color:var(--ink-3);font-size:12.5px">{{ d['source_ref'] }}</td>
+        <td>{{ d['publish_date'] }}</td>
+        <td><span class="tag {{ 'info' if d['caliber_code']=='CAL_NEW' else 'warn' }}">
+          {{ d['caliber_code'] }}</span></td>
+        <td class="num">{{ d['row_count'] }}</td>
+      </tr>
+      {% endfor %}
+    </table>
+  </div>
+</div>
+
+<div class="grid-2" style="margin-bottom:16px">
+  <div class="card">
+    <div class="card-hd">
+      <h3>数据质量校验</h3>
+      <button class="btn" id="btnCheck">重新校验</button>
+    </div>
+    <div class="card-bd" style="padding:0">
+      <table class="tb" id="checkTable">
+        <tr><th>校验项</th><th>结果</th><th>说明</th></tr>
+        {% for l in logs %}
+        <tr>
+          <td>{{ l['check_type'] }}</td>
+          <td><span class="tag {{ 'ok' if l['check_result']=='通过' else ('warn' if l['check_result']=='提示' else 'bad') }}">
+            {{ l['check_result'] }}</span></td>
+          <td style="color:var(--ink-2);font-size:12.5px">{{ l['message'] }}</td>
+        </tr>
+        {% endfor %}
+      </table>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-hd"><h3>统计口径定义</h3><span>跨口径年份不可直接比较</span></div>
+    <div class="card-bd" style="padding:0">
+      <table class="tb">
+        <tr><th>口径</th><th>适用年份</th><th>说明</th></tr>
+        {% for c in calibers %}
+        <tr>
+          <td>{{ c['caliber_name'] }}<br>
+            <code style="font-size:11.5px;color:var(--ink-3)">{{ c['caliber_code'] }}</code></td>
+          <td>{{ c['year_from'] }}—{{ c['year_to'] }}</td>
+          <td style="color:var(--ink-2);font-size:12.5px">{{ c['remark'] }}</td>
+        </tr>
+        {% endfor %}
+      </table>
+    </div>
+  </div>
+</div>
+
+<div class="card" style="margin-bottom:16px">
+  <div class="card-hd"><h3>指标字典</h3><span>共 {{ indicators|length }} 个指标</span></div>
+  <div class="card-bd" style="padding:0">
+    <table class="tb">
+      <tr><th>指标编码</th><th>指标名称</th><th>单位</th><th>分类</th><th>说明</th></tr>
+      {% for i in indicators %}
+      <tr>
+        <td><code style="font-size:12px">{{ i['indicator_code'] }}</code></td>
+        <td>{{ i['indicator_name'] }}</td>
+        <td>{{ i['unit'] }}</td>
+        <td><span class="tag info">{{ i['category'] }}</span></td>
+        <td style="color:var(--ink-3);font-size:12.5px">{{ i['remark'] }}</td>
+      </tr>
+      {% endfor %}
+    </table>
+  </div>
+</div>
+
+<div class="card">
+  <div class="card-hd"><h3>数据版本</h3><span>每次导入生成一条版本记录</span></div>
+  <div class="card-bd" style="padding:0">
+    <table class="tb">
+      <tr><th>版本号</th><th>说明</th><th class="num">记录数</th><th>操作人</th><th>时间</th></tr>
+      {% for v in versions %}
+      <tr>
+        <td>{{ v['version_no'] }}</td>
+        <td>{{ v['description'] }}</td>
+        <td class="num">{{ v['row_count'] }}</td>
+        <td>{{ v['operator'] }}</td>
+        <td style="color:var(--ink-3)">{{ v['created_at'] }}</td>
+      </tr>
+      {% endfor %}
+    </table>
+  </div>
+</div>
+
+<div class="card" style="margin-top:16px">
+  <div class="card-hd"><h3>操作日志</h3><span>记录登录、退出与报表导出等关键操作</span></div>
+  <div class="card-bd" style="padding:0">
+    <table class="tb">
+      <tr><th>时间</th><th>账号</th><th>操作</th><th>详情</th><th>IP</th></tr>
+      {% for s in syslogs %}
+      <tr>
+        <td style="color:var(--ink-3)">{{ s['created_at'] }}</td>
+        <td>{{ s['username'] }}</td>
+        <td><span class="tag info">{{ s['action'] }}</span></td>
+        <td style="color:var(--ink-2);font-size:12.5px">{{ s['detail'] }}</td>
+        <td style="color:var(--ink-3)">{{ s['ip'] }}</td>
+      </tr>
+      {% else %}
+      <tr><td colspan="5" style="color:var(--ink-3)">暂无操作记录</td></tr>
+      {% endfor %}
+    </table>
+  </div>
+</div>
+{% endblock %}
+
+{% block script %}
+<script>
+document.getElementById('btnCheck').addEventListener('click', async ()=>{
+  const rows = await fetch('/api/check').then(r=>r.json());
+  const tb = document.getElementById('checkTable');
+  tb.innerHTML = '<tr><th>校验项</th><th>结果</th><th>说明</th></tr>' + rows.map(r=>{
+    const cls = r.result==='通过' ? 'ok' : (r.result==='提示' ? 'warn' : 'bad');
+    return `<tr><td>${r.type}</td><td><span class="tag ${cls}">${r.result}</span></td>
+            <td style="color:var(--ink-2);font-size:12.5px">${r.message}</td></tr>`;
+  }).join('');
+});
+</script>
+{% endblock %}

@@ -1,0 +1,38 @@
+# ---- Python ----
+__pycache__/
+*.py[cod]
+*.egg-info/
+.venv/
+venv/
+env/
+
+# ---- 运行产物 ----
+tourism_analysis/tourism.db
+tourism_analysis/*.log
+*.log
+
+# ---- 打包与临时目录 ----
+dist/
+build/
+_jscheck/
+*.zip
+
+# ---- 文档（论文原件不进代码仓库）----
+docs/*.docx
+docs/开题报告.md
+docs/毕业论文.md
+docs/数据替换说明.md
+docs/md2docx.py
+
+# ---- 系统 ----
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# ---- IDE ----
+.vscode/
+.idea/
+*.swp
+
+# ---- 本地工作区数据 ----
+.workbuddy/

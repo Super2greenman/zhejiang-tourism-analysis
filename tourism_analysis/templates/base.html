@@ -1,0 +1,63 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{% block title %}浙江省旅游产业数据分析与可视化系统{% endblock %}</title>
+<link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+<script src="{{ url_for('static', filename='js/echarts.min.js') }}"></script>
+</head>
+<body>
+<aside class="sidebar">
+  <div class="brand">
+    <div class="brand-mark">浙</div>
+    <div class="brand-text">
+      <strong>旅游产业数据分析</strong>
+      <span>Zhejiang Tourism Analytics</span>
+    </div>
+  </div>
+  <nav class="nav">
+    <a href="{{ url_for('dashboard') }}" class="{{ 'on' if active=='dashboard' }}">综合大屏</a>
+    <a href="{{ url_for('analysis_page') }}" class="{{ 'on' if active=='analysis' }}">多维分析</a>
+    <a href="{{ url_for('data_page') }}" class="{{ 'on' if active=='data' }}">数据管理</a>
+    <a href="{{ url_for('report_page') }}" class="{{ 'on' if active=='report' }}">报表导出</a>
+  </nav>
+  <div class="side-note">
+    <p>数据口径提示</p>
+    <span>2023 年起启用「全域旅游人数」新口径，跨口径年份不可直接比较。</span>
+  </div>
+</aside>
+
+<main class="main">
+  <header class="topbar">
+    <div class="page-title">
+      {% block pagetitle %}{% endblock %}
+      <em>{% block pagesub %}{% endblock %}</em>
+    </div>
+    <div class="user-box">
+      <span class="chip">{{ cur_role }}</span>
+      <span class="uname">{{ cur_user }}</span>
+      <a class="logout" href="{{ url_for('logout') }}">退出</a>
+    </div>
+  </header>
+
+  {% with msgs = get_flashed_messages(with_categories=true) %}
+    {% if msgs %}
+      <div class="flash-wrap">
+      {% for cat, m in msgs %}
+        <div class="flash {{ cat }}">{{ m }}</div>
+      {% endfor %}
+      </div>
+    {% endif %}
+  {% endwith %}
+
+  <div class="content">
+    {% block content %}{% endblock %}
+  </div>
+</main>
+<script>
+window.CTX = { year: {{ year|default(2024) }} };
+</script>
+{% block script %}{% endblock %}
+</body>
+</html>
